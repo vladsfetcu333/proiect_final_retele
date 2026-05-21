@@ -1,0 +1,52 @@
+services:
+  mail-alpha:
+    build: .
+    container_name: mail-alpha
+    environment:
+      DOMAIN: alpha.test
+      PORT: "5000"
+      MAILBOX_DIR: /data/mailboxes
+      ROUTES: '{"beta.test":"mail-beta:5000"}'
+      CONNECT_TIMEOUT: "3"
+    ports:
+      - "5001:5000"
+    volumes:
+      - ./data/alpha:/data
+
+  mail-beta:
+    build: .
+    container_name: mail-beta
+    environment:
+      DOMAIN: beta.test
+      PORT: "5000"
+      MAILBOX_DIR: /data/mailboxes
+      ROUTES: '{"alpha.test":"mail-alpha:5000"}'
+      CONNECT_TIMEOUT: "3"
+    ports:
+      - "5002:5000"
+    volumes:
+      - ./data/beta:/data
+
+  client:
+    build: .
+    profiles:
+      - tools
+    depends_on:
+      - mail-alpha
+      - mail-beta
+    command:
+      - python
+      - -m
+      - client.client
+      - --host
+      - mail-alpha
+      - --port
+      - "5000"
+      - --from
+      - student@alpha.test
+      - --to
+      - ana@alpha.test,bogdan@beta.test
+      - --subject
+      - Salut
+      - --body
+      - Mesaj de test trimis prin sistemul distribuit.
